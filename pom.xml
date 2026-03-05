@@ -53,6 +53,7 @@
 		<dependency>
 			<groupId>org.glassfish.web</groupId>
 			<artifactId>jakarta.servlet.jsp.jstl</artifactId>
+			<scope>provided</scope>
 		</dependency>
 
 		<dependency>
@@ -86,7 +87,7 @@
 				<artifactId>maven-war-plugin</artifactId>
 				<version>3.4.0</version>
 				<configuration>
-					<webappDirectory>${deploy.directory}/www</webappDirectory>
+					<webappDirectory>${deploy.directory}/webapps/root</webappDirectory>
 				</configuration>
 				<executions>
 					<execution>
@@ -117,6 +118,7 @@
 				</configuration>
 				<executions>
 					<execution>
+						<id>run-integration-tests</id>
 						<goals>
 							<goal>integration-test</goal>
 							<goal>verify</goal>
@@ -149,24 +151,48 @@
 				<version>3.8.1</version>
 				<executions>
 					<execution>
+						<id>download-jetty-home</id>
 						<phase>package</phase>
 						<goals>
 							<goal>copy</goal>
 						</goals>
 						<configuration>
-							<outputDirectory>${deploy.directory}</outputDirectory>
+							<outputDirectory>${project.build.directory}</outputDirectory>
 							<artifactItems>
 								<artifactItem>
-									<groupId>org.eclipse.jetty.${jetty-ee.version}</groupId>
-									<artifactId>jetty-${jetty-ee.version}-runner</artifactId>
+									<groupId>org.eclipse.jetty</groupId>
+									<artifactId>jetty-home</artifactId>
 									<version>${jetty.version}</version>
-									<destFileName>jetty-runner.jar</destFileName>
+									<type>zip</type>
+									<destFileName>jetty-home.zip</destFileName>
 								</artifactItem>
 							</artifactItems>
 						</configuration>
 					</execution>
 				</executions>
 			</plugin>
+			<plugin>
+				<artifactId>maven-antrun-plugin</artifactId>
+				<version>3.1.0</version>
+				<executions>
+					<execution>
+						<id>unpack-jetty-home</id>
+						<phase>package</phase>
+						<goals>
+							<goal>run</goal>
+						</goals>
+						<configuration>
+							<target>
+								<unzip src="${project.build.directory}/jetty-home.zip"
+								        dest="${deploy.directory}/jetty-home">
+								    <cutdirsmapper dirs="1"/>
+								</unzip>
+							</target>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
 			<plugin>
 				<artifactId>maven-assembly-plugin</artifactId>
 				<version>3.7.1</version>
@@ -180,6 +206,7 @@
 				</configuration>
 				<executions>
 					<execution>
+						<id>assemble-jetty-base</id>
 						<phase>package</phase>
 						<goals>
 							<goal>single</goal>
@@ -200,9 +227,9 @@
 						</goals>
 						<configuration>
 							<executable>${deploy.directory}/jetty-runner.sh</executable>
+							<workingDirectory>${deploy.directory}</workingDirectory>
 							<arguments>
-								<argument>--port</argument>
-								<argument>${jetty.http.port}</argument>
+								<argument>jetty.http.port=${jetty.http.port}</argument>
 							</arguments>
 							<async>true</async>
 						</configuration>
